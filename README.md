@@ -51,13 +51,31 @@ add esp, 8                                  ; clean up 8 bytes of arguments
 ```
 
 ![Task 2 QEMU Register Verification](images/task2.png)
+
+### Task 3: 2D VGA Framebuffer Driver & Curses Mode
+* **Port I/O Wrapper (`drivers/io.h` & `drivers/io.asm`):** Implemented `outb` and `inb` in NASM assembly so freestanding C code can communicate with the VGA hardware cursor ports (`0x3D4` and `0x3D5`).
+* **2D Framebuffer API (`drivers/framebuffer.h` & `drivers/framebuffer.c`):** Built a memory-mapped driver targeting `0x000B8000` (80×25 text cells, 2 bytes per cell) supporting 16-color attributes (`fb_set_color`), 2D cursor positioning (`fb_move`), screen clearing (`fb_clear`), scrolling, and formatted output (`fb_print`, `fb_print_dec`, `fb_print_hex`).
+* **QEMU Curses Verification (`Makefile`):** Configured `make run` to boot `os.iso` in `-display curses` mode with a Telnet monitor interface for clean shutdown.
+
+```c
+static void fb_update_hardware_cursor(void)
+{
+    unsigned short pos = cursor_y * FB_COLS + cursor_x;
+    outb(FB_COMMAND_PORT, FB_HIGH_BYTE_CMD);
+    outb(FB_DATA_PORT, (unsigned char)((pos >> 8) & 0x00FF));
+    outb(FB_COMMAND_PORT, FB_LOW_BYTE_CMD);
+    outb(FB_DATA_PORT, (unsigned char)(pos & 0x00FF));
+}
+```
+
+![Task 3 Framebuffer Verification](images/task3.png)
 ## Build & Verification
 
 1. **Build the ISO and boot in QEMU:**
    ```bash
    make clean && make run
    ```
-   *(To exit QEMU in `-nographic` mode, press **Ctrl + A** followed by **X**, or run `pkill qemu-system-i386` from a second terminal tab.)*
+   *(To exit QEMU in `-display curses` mode, open a second terminal tab, run `telnet localhost 45832`, and enter `quit` at the `(qemu)` prompt.)*
 
 2. **Verify CPU register state (`EAX=00000006` from `sum_of_three(1, 2, 3)`):**
    ```bash

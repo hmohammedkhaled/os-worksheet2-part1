@@ -2,11 +2,11 @@ ASM = nasm
 ASMFLAGS = -f elf
 CC = gcc
 CFLAGS = -m32 -nostdlib -nostdinc -fno-builtin -fno-stack-protector \
-         -nostartfiles -nodefaultlibs -Wall -Wextra -Werror -c
+         -nostartfiles -nodefaultlibs -Wall -Wextra -Werror -I. -c
 LD = ld
 LDFLAGS = -T ./source/link.ld -melf_i386
 
-OBJECTS = source/loader.o source/kmain.o
+OBJECTS = source/loader.o source/kmain.o drivers/io.o drivers/framebuffer.o
 
 all: os.iso
 
@@ -33,7 +33,7 @@ os.iso: kernel.elf
 		iso
 
 run: os.iso
-	qemu-system-i386 -nographic -boot d -cdrom os.iso -m 32 -d cpu -D logQ.txt
+	qemu-system-i386 -display curses -monitor telnet::45832,server,nowait -serial mon:stdio -boot d -cdrom os.iso -m 32 -d cpu -D logQ.txt
 
 clean:
 	rm -f source/*.o drivers/*.o kernel.elf iso/boot/kernel.elf os.iso logQ.txt
