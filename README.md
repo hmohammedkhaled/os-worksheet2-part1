@@ -39,11 +39,18 @@ os-worksheet2-part1/
 
 ### Task 2: Calling C Functions from Assembly
 * **Kernel Stack Setup (`source/loader.asm`):** Reserved a 4 KB (`4096` bytes) 4-byte aligned stack (`kernel_stack`) in the `.bss` section and initialized `esp` to `kernel_stack + KERNEL_STACK_SIZE` (the top of the downward-growing x86 stack).
-* **C Interoperability (`source/kmain.c` & `source/loader.asm`):** Implemented `sum_of_three(int arg1, int arg2, int arg3)` in C, passed arguments right-to-left (`3`, `2`, `1`) onto the stack following the `cdecl` calling convention, invoked `sum_of_three`, and cleaned up the stack (`add esp, 12`).
-* **Freestanding C Compilation (`Makefile`):** Updated the build rules to compile C source files using 32-bit freestanding GCC flags (`-m32 -nostdlib -nostdinc -fno-builtin -fno-stack-protector -nostartfiles -nodefaultlibs -Wall -Wextra -Werror -c`) and link `source/kmain.o` alongside `source/loader.o`.
+* **C Interoperability (`source/kmain.c` & `source/loader.asm`):** Implemented `sum_of_three`, `multiply`, and `max_of_two` in freestanding C, pushed arguments right-to-left following the `cdecl` calling convention, and verified all three return values (`0x06`, `0x14`, `0x2a`) in CPU registers.
+* **Freestanding C Compilation (`Makefile`):** Compiled C source files using 32-bit freestanding GCC flags (`-m32 -nostdlib -nostdinc -fno-builtin -fno-stack-protector -nostartfiles -nodefaultlibs`) and linked `source/kmain.o` alongside `source/loader.o`.
 
----
+```nasm
+mov esp, kernel_stack + KERNEL_STACK_SIZE   ; point esp to the top of the stack
+push dword 42                               ; arg2 pushed right-to-left (cdecl)
+push dword 15                               ; arg1
+call max_of_two                             ; return value (0x2a) stored in eax
+add esp, 8                                  ; clean up 8 bytes of arguments
+```
 
+![Task 2 QEMU Register Verification](images/task2.png)
 ## Build & Verification
 
 1. **Build the ISO and boot in QEMU:**
