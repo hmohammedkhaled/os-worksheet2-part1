@@ -88,6 +88,3 @@ static void fb_update_hardware_cursor(void)
    ```
 
 ---
-
-## Next Steps
-* **Task 3:** Implement memory-mapped I/O framebuffer and serial port drivers in `drivers/` to display text output from the kernel.
