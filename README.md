@@ -27,20 +27,27 @@ os-worksheet2-part1/
 
 ## Progress Log
 
-### Environment & Repository Setup
-* Configured `ed25519` SSH public-key authentication to connect VS Code Remote-SSH to `csctcloud.uwe.ac.uk`.
-* Initialized the Git repository structure (`source/`, `drivers/`, `iso/boot/grub/`) and configured `.gitignore` to exclude build artifacts (`*.o`, `*.elf`, `*.iso`, `logQ.txt`).
+Environment
+Set up an ‘ed25519’ SSH public key to enable remote access via VS Code Remote-SSH to ‘csctcloud.uwe.ac.uk’. Set up a Git working directory comprising ‘source/’, ‘drivers/’ and ‘iso/boot/grub/’. Set up a .gitignore file to ignore object files (`.o`, `.elf`, `*.iso`) and ‘logQ.txt’.
 
-### Task 1: Booting a Minimal Assembly Kernel
-* **Multiboot Entry Point (`source/loader.asm`):** Implemented a 4-byte aligned Multiboot header (`MAGIC_NUMBER = 0x1BADB002`, `FLAGS = 0x0`, `CHECKSUM = -MAGIC_NUMBER`) and the `loader` entry symbol, loading `0xCAFEBABE` into `EAX` before entering a halt loop.
-* **Memory Layout (`source/link.ld`):** Configured the ELF linker script with entry point `loader` at `0x00100000` (1 MB) with 4 KB (`0x1000`) alignment for `.text`, `.rodata`, `.data`, and `.bss`.
-* **Bootloader Configuration (`iso/boot/grub/`):** Added `stage2_eltorito` and `menu.lst` (`default=0`, `timeout=0`) to boot `/boot/kernel.elf`.
-* **Build Automation (`Makefile`):** Added targets to assemble with `nasm -f elf`, link with `ld -melf_i386`, package `os.iso` with `genisoimage`, run QEMU with CPU logging (`logQ.txt`), and clean build outputs.
+Task 1
+Multiboot Header (`source/loader.asm`)
+Defined a 4 byte aligned multiboot header (MAGIC_NUMBER = 0x1BADB002, FLAGS = 0x0, CHECKSUM = -MAGIC_NUMBER). Set the ‘loader’ entry point. Loaded a value of 0xCAFEBABE into register EAX and then caused the CPU to halt.
+Linker Script (`source/link.ld`)
+Defined an ELF linker script which set the ‘loader’ entry point to virtual address 0x00100000 (1MB). Section types (.text, .rodata, .data and .bss) were set to be 4KB (0x1000) aligned.
+Bootloader (`iso/boot/grub/`)
+Created a ‘stage2_eltorito’ and ‘menu.lst’ file (with settings default=0 and timeout=0) to boot ‘/boot/kernel.elf’.
+Build (`Makefile`)
+Defined make commands to: assemble (nasm -f elf), link (ld -melf_i386), create an ‘os.iso’ image (genisoimage), execute QEMU with CPU logging (logQ.txt) and delete generated build files.
 
-### Task 2: Calling C Functions from Assembly
-* **Kernel Stack Setup (`source/loader.asm`):** Reserved a 4 KB (`4096` bytes) 4-byte aligned stack (`kernel_stack`) in the `.bss` section and initialized `esp` to `kernel_stack + KERNEL_STACK_SIZE` (the top of the downward-growing x86 stack).
-* **C Interoperability (`source/kmain.c` & `source/loader.asm`):** Implemented `sum_of_three`, `multiply`, and `max_of_two` in freestanding C, pushed arguments right-to-left following the `cdecl` calling convention, and verified all three return values (`0x06`, `0x14`, `0x2a`) in CPU registers.
-* **Freestanding C Compilation (`Makefile`):** Compiled C source files using 32-bit freestanding GCC flags (`-m32 -nostdlib -nostdinc -fno-builtin -fno-stack-protector -nostartfiles -nodefaultlibs`) and linked `source/kmain.o` alongside `source/loader.o`.
+Task 2
+Invoking C within assembly
+Kernel Stack (`source/loader.asm`)
+Allocated a 4KB (4096 bytes) 4-byte aligned stack (kernel_stack) in the .bss section. Set the stack pointer register (esp) to the address of the end of the stack (kernel_stack + KERNEL_STACK_SIZE) in accordance with the descending nature of the x86 stack.
+C and Assembly Integration (`source/kmain.c`, `source/loader.asm`)
+Defined standalone C functions (sum_of_three, multiply and max_of_two). Arguments were passed to these functions in reverse order in accordance with the cdecl calling convention. Returned values (0x06, 0x14 and 0x2a respectively) were confirmed to be held in CPU registers.
+Standalone C Build (`Makefile`)
+C files were compiled using 32-bit standalone GCC compiler options (-m32 -nostdlib -nostdinc -fno-builtin -fno-stack-protector -nostartfiles -nodefaultlibs). The ‘source/kmain.o’ and ‘source/loader.o’ object files were subsequently linked together.
 
 ```nasm
 mov esp, kernel_stack + KERNEL_STACK_SIZE   ; point esp to the top of the stack
@@ -52,10 +59,10 @@ add esp, 8                                  ; clean up 8 bytes of arguments
 
 ![Task 2 QEMU Register Verification](images/task2.png)
 
-### Task 3: 2D VGA Framebuffer Driver & Curses Mode
-* **Port I/O Wrapper (`drivers/io.h` & `drivers/io.asm`):** Implemented `outb` and `inb` in NASM assembly so freestanding C code can communicate with the VGA hardware cursor ports (`0x3D4` and `0x3D5`).
-* **2D Framebuffer API (`drivers/framebuffer.h` & `drivers/framebuffer.c`):** Built a memory-mapped driver targeting `0x000B8000` (80×25 text cells, 2 bytes per cell) supporting 16-color attributes (`fb_set_color`), 2D cursor positioning (`fb_move`), screen clearing (`fb_clear`), scrolling, and formatted output (`fb_print`, `fb_print_dec`, `fb_print_hex`).
-* **QEMU Curses Verification (`Makefile`):** Configured `make run` to boot `os.iso` in `-display curses` mode with a Telnet monitor interface for clean shutdown.
+Task 3 – 2D VGA Framebuffer Driver and Curses Mode
+Port I/O (drivers/io.h and drivers/io.asm): Created outb and inb functions in NASM assembly to allow standalone C to interact with the VGA hardware cursor ports (0x3D4 and 0x3D5).
+2D Framebuffer (drivers/framebuffer.h and drivers/framebuffer.c): Developed a memory mapped driver to access address 0x000B8000 (80 x 25 text cells of 2 bytes each). Functions include setting a 16-colour cell attribute (fb_set_color), 2D cursor control (fb_move), screen erasure (fb_clear), scrolling and print functionality (fb_print, fb_print_dec and fb_print_hex).
+QEMU Curses Validation (Makefile): Set up make run command to run os.iso in QEMU’s -display curses mode and to provide a Telnet monitor allowing for a neat termination process.
 
 ```c
 static void fb_update_hardware_cursor(void)
